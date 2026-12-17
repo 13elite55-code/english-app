@@ -46,8 +46,29 @@ LINES = [
     ('capy', '우와, 똑똑이~'),
     ('peng', 'D램은 콘덴서 덩어리! 새는 전하는 리프레시로 채운다!'),
 ]
-COUNTDOWN_AFTER = 15     # 이 줄 다음에 3초 카운트다운
-GAP, START, TAIL = 0.32, 0.3, 1.6
+EXTRA = [   # 추가 장면: D램의 D / 노트북·PC 메모리 (voice/20~29.wav)
+    ('peng', '그런데 D램은 왜 D램일까?'),
+    ('eel',  'D는 Dynamic! 전하가 새니까 계속 다시 채워야 해서 붙은 이름이야!'),
+    ('capy', '가만있으면... 안 되는... 바쁜 램이구나...'),
+    ('peng', '맞아! 반대로 S램은 Static! 트랜지스터 6개라 리프레시가 필요 없어!'),
+    ('eel',  '대신 비싸고 자리를 많이 차지해서, CPU 안 캐시에만 조금 써!'),
+    ('peng', '그럼 노트북이랑 PC 메모리는 전부 D램일까?'),
+    ('eel',  '\'메모리 16GB\'처럼 적힌 램은 전부 D램! DDR5, LPDDR5가 D램이야!'),
+    ('capy', '그럼... SSD도... D램...?'),
+    ('peng', '땡! SSD는 낸드플래시라서 꺼도 파일이 남아!'),
+    ('eel',  '그래픽카드 메모리 GDDR도 D램이야!'),
+]
+INS = 14                                   # 원래 14번째 줄(휘발성) 다음에 삽입
+FILES = list(range(1, INS + 1)) + list(range(20, 20 + len(EXTRA))) + list(range(INS + 1, len(LINES) + 1))
+LINES = LINES[:INS] + EXTRA + LINES[INS:]
+def Pa(k): return k if k < INS else k + len(EXTRA)    # 원래 줄 번호 → 새 줄 번호
+def Pb(k): return k if k <= INS else k + len(EXTRA)
+# 60초 버전: 쓸 음성 번호만 골라 순서대로 (퀴즈 제외)
+KEEP = [1, 5, 7, 9, 10, 11, 21, 25, 26, 27, 28, 19]
+_map = dict(zip(FILES, LINES))
+LINES = [_map[f] for f in KEEP]; FILES = KEEP
+COUNTDOWN_AFTER = None       # 퀴즈 카운트다운 없음
+GAP, START, TAIL = 0.25, 0.3, 1.2
 
 # ---------------- 오디오 / 타임라인 ----------------
 SR = 24000
@@ -59,7 +80,7 @@ def read_wav(p):
     if len(idx): x = x[max(0, idx[0] - 600): idx[-1] + 1200]
     return x / (np.abs(x).max() + 1e-6) * 0.85
 
-clips = [read_wav(os.path.join(HERE, 'voice', f'{i+1:02d}.wav')) for i in range(len(LINES))]
+clips = [read_wav(os.path.join(HERE, 'voice', f'{FILES[i]:02d}.wav')) for i in range(len(LINES))]
 starts, t = [], START
 CD_START = None
 for i, c in enumerate(clips):
@@ -67,7 +88,7 @@ for i, c in enumerate(clips):
     if i == COUNTDOWN_AFTER:
         CD_START = t; t += 3.0
 TOTAL = t + TAIL
-ANSWER_T = starts[16]
+ANSWER_T = None
 
 def build_audio():
     n = int(TOTAL * SR) + SR
@@ -77,12 +98,12 @@ def build_audio():
     # 째깍 (카운트다운)
     tt = np.arange(int(0.07 * SR)) / SR
     tick = (np.sin(2 * np.pi * 1500 * tt) * np.exp(-tt * 60)).astype(np.float32) * 0.5
-    for k in range(3):
+    for k in (range(3) if CD_START else []):
         for off in (0.0, 0.5):
             a = int((CD_START + k + off) * SR); mix[a:a + len(tick)] += tick * (1 if off == 0 else 0.6)
     # 정답 딩동
     tt = np.arange(int(0.6 * SR)) / SR
-    for f0, d in ((880, 0.0), (1318.5, 0.12)):
+    for f0, d in (((880, 0.0), (1318.5, 0.12)) if ANSWER_T else ()):
         a = int((ANSWER_T - 0.25 + d) * SR)
         ch = (np.sin(2 * np.pi * f0 * tt) * np.exp(-tt * 6)).astype(np.float32) * 0.25
         mix[a:a + len(ch)] += ch
@@ -287,33 +308,57 @@ def b_final():
     im, d = layer(110); rr(d, (48, 0, 1032, 106), 24, fill=YEL)
     ctext(d, (W // 2, 53), 'D램 = 콘덴서 수십억 개!', 50, (25, 22, 20)); return im
 
-N = len(LINES) + 1
+def b_dyn():
+    im, d = layer(165); rr(d, (48, 0, 1032, 116), 22, fill=(250, 250, 250))
+    ctext(d, (W // 2, 58), 'D = Dynamic (동적)', 64, (25, 22, 20))
+    ctext(d, (W // 2, 145), '가만두면 전하가 샌다 → 계속 다시 채워야 하는 램', 32, (200, 210, 225))
+    return im
+
+def b_busy():
+    im, d = layer(60); ctext(d, (W // 2, 30), '쉬지 않고 리프레시하는 "바쁜 램"', 36, ORG); return im
+
+def b_mem(label, val, col, txtcol=(25, 22, 20)):
+    def f():
+        im, d = layer(100); rr(d, (48, 0, 1032, 96), 22, fill=PANEL, outline=(210, 220, 235), width=4)
+        ctext(d, (85, 48), label, 38, WHITE, 'lm')
+        tw = d.textlength(val, font=F(34))
+        rr(d, (1000 - tw - 40, 18, 1000, 78), 16, fill=col); ctext(d, (1000 - tw / 2 - 20, 48), val, 34, txtcol)
+        return im
+    return f
+
+def b_memsum():
+    im, d = layer(130); rr(d, (48, 0, 1032, 126), 24, fill=YEL)
+    ctext(d, (W // 2, 40), '꺼지면 사라지는 RAM = D램', 40, (25, 22, 20))
+    ctext(d, (W // 2, 92), '꺼져도 남는 SSD = 낸드플래시', 40, (25, 22, 20)); return im
+
+N = len(LINES)
 BLOCKS = [
-    # scene 1: 0-2
-    (0, 3, 176, b_title, 0), (0, 3, 420, b_intro, 0.25), (1, 3, 745, b_recall, 0),
-    # scene 2: 3-6
-    (3, 7, 190, heading('딱 두 개로 끝!'), 0), (4, 7, 290, b_1t1c, 0),
-    (5, 7, 712, b_analogy, 0), (6, 7, 878, b_01, 0),
-    # scene 3: 7-11
-    (7, 12, 190, heading('콘덴서 공식 그대로!'), 0), (7, 12, 285, b_qcv, 0),
-    (9, 12, 475, b_wrong, 0), (10, 12, 688, b_refresh, 0),
-    # scene 4: 12-13
-    (12, 14, 190, heading('전원을 끄면?'), 0),
-    (12, 14, 290, lambda: tbl_row(['', 'D램', '낸드 플래시'], header=True), 0),
-    (12, 14, 368, lambda: tbl_row(['전원 끄면', '사라짐', '남아 있음']), 0.2),
-    (13, 14, 446, lambda: tbl_row(['종류', '휘발성', '비휘발성'], hl=1), 0),
-    (13, 14, 524, lambda: tbl_row(['어디에?', 'PC·폰 메모리', 'SSD·USB']), 0.15),
-    (12, 14, 640, b_volatile, 0.6),
-    # quiz: 14-17
-    (14, 18, 190, heading('확인 문제'), 0), (14, 18, 280, b_question, 0),
-] + [(14, 18, 445 + k * 88, b_opt(k), 0.15 + 0.12 * k) for k in range(4)] + [
-    (16, 18, 445 + 88, b_opt(1, True), 0), (16, 18, 805, b_explain, 0.3),
-    # final: 18
-    (18, N, 190, heading('한 줄 정리'), 0),
-    (18, N, 290, b_sum('D램 셀', '트랜지스터 1 + 콘덴서 1', YEL), 0.1),
-    (18, N, 405, b_sum('1과 0', '전하 있음 · 없음  (Q = CV)', BLUE), 0.5),
-    (18, N, 520, b_sum('리프레시', '새는 전하를 다시 채움', GRN), 0.9),
-    (18, N, 640, b_final, 1.4),
+    # 0 오프닝
+    (0, 1, 176, b_title, 0), (0, 1, 420, b_intro, 0.3),
+    # 1-2 1T1C, 1과 0
+    (1, 3, 190, heading('딱 두 개로 끝!'), 0), (1, 3, 290, b_1t1c, 0.1),
+    (1, 3, 712, b_analogy, 1.8), (2, 3, 878, b_01, 0),
+    # 3-5 오답 → 샌다 → 리프레시
+    (3, 6, 190, heading('한 번 채우면 끝?'), 0), (4, 6, 285, b_wrong, 0), (5, 6, 500, b_refresh, 0),
+    # 6 D = Dynamic
+    (6, 7, 190, heading('D램의 D는?'), 0), (6, 7, 285, b_dyn, 0),
+    (6, 7, 475, lambda: tbl_row(['', 'D램', 'S램'], header=True), 1.4),
+    (6, 7, 553, lambda: tbl_row(['뜻', 'Dynamic 동적', 'Static 정적']), 1.6),
+    (6, 7, 631, lambda: tbl_row(['리프레시', '계속 필요', '필요 없음'], hl=1), 2.0),
+    (6, 7, 709, lambda: tbl_row(['쓰는 곳', 'PC·노트북 램', 'CPU 캐시']), 2.6),
+    # 7-10 노트북·PC 메모리
+    (7, 11, 190, heading('노트북·PC 메모리는?'), 0),
+    (8, 11, 290, b_mem('메모리(RAM) 16GB', 'D램 · DDR5 / LPDDR5', YEL), 0),
+    (8, 11, 400, b_mem('그래픽카드 메모리', 'D램 · GDDR', YEL), 3.5),
+    (10, 11, 510, b_mem('SSD (저장공간)', '낸드플래시 · D램 아님!', RED, WHITE), 0),
+    (10, 11, 620, b_mem('CPU 캐시', 'S램', BLUE), 1.2),
+    (10, 11, 750, b_memsum, 2.2),
+    # 11 정리
+    (11, 12, 190, heading('한 줄 정리'), 0),
+    (11, 12, 290, b_sum('D램 셀', '트랜지스터 1 + 콘덴서 1', YEL), 0.1),
+    (11, 12, 405, b_sum('D = Dynamic', '새는 전하를 계속 리프레시', GRN), 0.5),
+    (11, 12, 520, b_sum('PC·노트북 램', '전부 D램  (SSD는 낸드)', BLUE), 0.9),
+    (11, 12, 640, b_final, 1.4),
 ]
 _bc = {}
 def block_img(i):
@@ -343,7 +388,7 @@ def draw_chars(fr, t, li, countdown):
             amp = envelope(li, t - starts[li])
             s = 1.08; dy = -14 * abs(math.sin((t - starts[li]) * 7.5))
             if k == 'eel' and amp > 0.06: img, key = EEL_TALK, 'eel_talk'
-        if t >= ANSWER_T and t < ANSWER_T + 2.2 and not speaking:
+        if ANSWER_T and ANSWER_T <= t < ANSWER_T + 2.2 and not speaking:
             dy = -18 * abs(math.sin((t - ANSWER_T) * 9))
         x, y = POS[k]
         if countdown:
@@ -423,7 +468,7 @@ def frame(t):
     elif li is not None:
         sub = subtitle(li, LINES[li][0], LINES[li][1])
         fr.paste(sub, (0, 1470), sub)
-    if ANSWER_T - 0.2 <= t < ANSWER_T + 2.4:
+    if ANSWER_T and ANSWER_T - 0.2 <= t < ANSWER_T + 2.4:
         e = t - (ANSWER_T - 0.2)
         for (x, y0, col, v, ph) in CONF:
             y = y0 + v * e; xx = x + 30 * math.sin(e * 4 + ph)
