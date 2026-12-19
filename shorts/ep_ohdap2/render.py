@@ -1,4 +1,4 @@
-"""전기 삼총사 오답노트 #2 — Y결선 선간전압은 왜 √3배?   python3 render.py [--preview 3,20]
+"""전기 삼총사 기출 고난도 문제 — Y결선 선간전압은 왜 √3배?   python3 render.py [--preview 3,20]
 디자인: 오답노트 #1(콘덴서 직렬)과 같은 분홍 노트 배경 · 노란 포스트잇 · 빨간 도장 · 남색 문제 박스 · 초록 공식 박스"""
 import math, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -11,7 +11,7 @@ STAMP = (226, 72, 72); MINT = (110, 205, 140); PEN = (220, 50, 60); PAPER = (255
 PURP = (120, 100, 140)
 
 LINES = [
-    ('peng', '오답노트 2번! Y결선 선간전압, 공식으로 제대로 풀어보자!'),
+    ('peng', '기출 고난도 문제! Y결선 선간전압, 공식으로 제대로 풀어보자!'),
     ('eel',  '문제! Y결선에서 상전압이 220V면, 선간전압은?'),
     ('capy', '음... 선이 두 개니까... 두 배... 440V~'),
     ('peng', '땡! 선간전압은 두 상전압의 차이야! 그런데 두 전압의 방향이 120° 어긋나 있어!'),
@@ -217,7 +217,7 @@ N = len(LINES)
 Q = [[('Y결선 상전압 ', (255, 255, 255)), ('220V', STICKY)], [('선간전압은 ', (255, 255, 255)), ('440?', STICKY), (' 380?', STICKY)]]
 BL = (40, 80, 170)
 BLOCKS = [
-    (0, 3, 176, sticky(['Y결선', '선간전압'], '오답노트 #2 · 단골 문제', size=88), 0),
+    (0, 3, 176, sticky(['Y결선', '선간전압'], '기출 고난도 문제', size=88), 0),
     (0, 3, 452, stamp('440 쓰면 오답!', x=760, rot=7), 0.9),
     (1, 3, 622, navy_box(Q), 0),
     (2, 3, 868, answer_card(False), 0.2),
@@ -238,7 +238,7 @@ BLOCKS = [
     (7, 8, 300, formula('220 × √3 ≈ 220 × 1.73 ≈ 380V', 48, 140), 0.2),
     (7, 8, 480, house_factory, 2.4),
     # 정리
-    (8, N, 176, sticky(['cos120° = −0.5', '→ 2배 아닌 √3배!'], '오답노트 #2 · 한 줄 정리', size=74), 0),
+    (8, N, 176, sticky(['cos120° = −0.5', '→ 2배 아닌 √3배!'], '기출 고난도 문제 · 한 줄 정리', size=74), 0),
     (8, N, 560, tab('짝꿍 공식'), 0.6),
     (8, N, 670, nb_row(['', 'Y결선', 'Δ결선'], header=True, h=86, size=34), 0.8),
     (8, N, 756, nb_row(['전압', 'V선 = √3 V상', '같다'], hl=1, h=86, size=34), 1.0),
@@ -247,5 +247,5 @@ BLOCKS = [
 
 THEME = dict(bg=notebook_bg(), hdr_main=NAVY, hdr_sub=PURP, bar=STAMP, sub_fill=NAVY)
 if __name__ == '__main__':
-    run(HERE, LINES, BLOCKS, '오답노트 #2 · Y결선 선간전압은 왜 √3배?', 'y_line_voltage_short.mp4',
-        header_main='전기기능사 오답노트', gap=0.2, tail=1.4, theme=THEME)
+    run(HERE, LINES, BLOCKS, 'Y결선 선간전압은 왜 √3배?', 'y_line_voltage_short.mp4',
+        header_main='전기기능사 기출 고난도 문제', gap=0.2, tail=1.4, theme=THEME)

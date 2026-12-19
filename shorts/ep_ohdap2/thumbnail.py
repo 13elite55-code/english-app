@@ -1,4 +1,4 @@
-"""오답노트 #2 썸네일 — #1 표지와 같은 구성 (포스트잇 · 도장 · 남색 문제 · 초록 공식 · 캐릭터)   python3 thumbnail.py"""
+"""기출 고난도 문제 썸네일 — #1 표지와 같은 구성 (포스트잇 · 도장 · 남색 문제 · 초록 공식 · 캐릭터)   python3 thumbnail.py"""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from render import *
@@ -9,7 +9,7 @@ def cover(Wd, Hd, scale, ox, oy, char_y, char_h):
     d.line((int(70 * scale), 0, int(70 * scale), Hd), fill=MARGIN, width=3)
     def put(img, y):
         im = img.resize((int(img.width * scale), int(img.height * scale)), Image.LANCZOS); bg.paste(im, (ox, int(oy + y * scale)), im)
-    put(sticky(['Y결선', '선간전압'], '오답노트 #2 · 단골 문제', size=120)(), 0)
+    put(sticky(['Y결선', '선간전압'], '기출 고난도 문제', size=120)(), 0)
     put(stamp('440 쓰면 오답!', x=780, rot=7, size=54)(), 330)
     put(navy_box([[('상전압 ', (255, 255, 255)), ('220V', STICKY), ('이면', (255, 255, 255))],
                   [('선간전압은 ', (255, 255, 255)), ('440? 380?', STICKY)]], size=76)(), 500)
@@ -29,7 +29,7 @@ for y in range(30, 720, 48): d.line((0, y, 1280, y), fill=LINE, width=2)
 d.line((52, 0, 52, 720), fill=MARGIN, width=3)
 def put(img, x, y, s):
     r = img.resize((int(img.width * s), int(img.height * s)), Image.LANCZOS); im.paste(r, (x, y), r)
-put(sticky(['Y결선 선간전압'], '오답노트 #2 · 단골 문제', size=104)(), -10, 24, .7)
+put(sticky(['Y결선 선간전압'], '기출 고난도 문제', size=104)(), -10, 24, .7)
 put(navy_box([[('상전압 220V → 선간전압은 ', (255, 255, 255)), ('440? 380?', STICKY)]], size=54)(), -10, 250, .7)
 put(formula('220 × √3 ≈ 380V', 60, 140)(), -10, 370, .7)
 put(stamp('440 쓰면 오답!', x=780, rot=-5, size=54)(), -190, 500, .7)
