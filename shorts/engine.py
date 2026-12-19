@@ -148,7 +148,10 @@ def _wrap(d, s, size, maxw):
     return best[1]
 
 def run(here, lines, blocks, header_sub, out_name, header_main='전기기능사 · 1분 개념',
-        gap=0.25, start=0.3, tail=1.3):
+        gap=0.25, start=0.3, tail=1.3, theme=None):
+    """theme(선택): bg(Image), hdr_main, hdr_sub, bar, sub_fill 색 — 없으면 기본 남색 테마"""
+    th = dict(hdr_main=(225, 230, 240), hdr_sub=(165, 175, 192), bar=YEL, sub_fill=(0, 0, 0))
+    th.update(theme or {})
     clips = [_read_wav(os.path.join(here, 'voice', f'{i + 1:02d}.wav')) for i in range(len(lines))]
     starts, t = [], start
     for c in clips:
@@ -166,9 +169,9 @@ def run(here, lines, blocks, header_sub, out_name, header_main='전기기능사 
         if a < 0 or a >= len(c): return 0.0
         seg = c[max(0, a - 400): a + 400]; return float(np.sqrt((seg ** 2).mean()))
 
-    bg = _make_bg()
+    bg = th['bg'] if th.get('bg') is not None else _make_bg()
     hdr, hd = layer(150)
-    ctext(hd, (W // 2, 72), header_main, 42, (225, 230, 240)); ctext(hd, (W // 2, 120), header_sub, 26, (165, 175, 192))
+    ctext(hd, (W // 2, 72), header_main, 42, th['hdr_main']); ctext(hd, (W // 2, 120), header_sub, 26, th['hdr_sub'])
     bc = {}
     def block_img(i):
         if i not in bc: bc[i] = blocks[i][3]()
@@ -189,7 +192,7 @@ def run(here, lines, blocks, header_sub, out_name, header_main='전기기능사 
         if li in subc: return subc[li]
         who, txt = lines[li]
         im, d = layer(170); col, tcol = CAST[who]['color'], CAST[who]['text']
-        rr(d, (38, 36, 1042, 166), 26, fill=(0, 0, 0), outline=col, width=5)
+        rr(d, (38, 36, 1042, 166), 26, fill=th['sub_fill'], outline=col, width=5)
         nm = CAST[who]['name']; tw = d.textlength(nm, font=F(24))
         rr(d, (64, 6, 64 + tw + 30, 46), 12, fill=col); ctext(d, (64 + 15 + tw / 2, 26), nm, 24, (20, 20, 25))
         size = 44; ls = _wrap(d, txt, size, 930)
@@ -200,7 +203,7 @@ def run(here, lines, blocks, header_sub, out_name, header_main='전기기능사 
 
     def frame(t):
         fr = bg.copy(); fr.paste(hdr, (0, 0), hdr)
-        ImageDraw.Draw(fr).rectangle((0, 0, int(W * t / total), 12), fill=YEL)
+        ImageDraw.Draw(fr).rectangle((0, 0, int(W * t / total), 12), fill=th['bar'])
         li = line_at(t)
         if li is not None:
             for i, (a, b, y, fn, dl) in enumerate(blocks):
