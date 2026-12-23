@@ -152,6 +152,7 @@ def run(here, lines, blocks, header_sub, out_name, header_main='전기기능사 
     """theme(선택): bg(Image), hdr_main, hdr_sub, bar, sub_fill 색 — 없으면 기본 남색 테마"""
     th = dict(hdr_main=(225, 230, 240), hdr_sub=(165, 175, 192), bar=YEL, sub_fill=(0, 0, 0))
     th.update(theme or {})
+    cast = dict(CAST); cast.update(th.get('cast', {}))   # 실사 테마 등에서 화자 이름·색 교체
     clips = [_read_wav(os.path.join(here, 'voice', f'{i + 1:02d}.wav')) for i in range(len(lines))]
     starts, t = [], start
     for c in clips:
@@ -191,9 +192,9 @@ def run(here, lines, blocks, header_sub, out_name, header_main='전기기능사 
     def subtitle(li):
         if li in subc: return subc[li]
         who, txt = lines[li]
-        im, d = layer(170); col, tcol = CAST[who]['color'], CAST[who]['text']
+        im, d = layer(170); col, tcol = cast[who]['color'], cast[who]['text']
         rr(d, (38, 36, 1042, 166), 26, fill=th['sub_fill'], outline=col, width=5)
-        nm = CAST[who]['name']; tw = d.textlength(nm, font=F(24))
+        nm = cast[who]['name']; tw = d.textlength(nm, font=F(24))
         rr(d, (64, 6, 64 + tw + 30, 46), 12, fill=col); ctext(d, (64 + 15 + tw / 2, 26), nm, 24, (20, 20, 25))
         size = 44; ls = _wrap(d, txt, size, 930)
         if len(ls) > 1: size = 40; ls = _wrap(d, txt, size, 930)
@@ -218,7 +219,10 @@ def run(here, lines, blocks, header_sub, out_name, header_main='전기기능사 
                     fr.paste(im2, (int((W - im2.width) / 2), int(y + (im.height - im2.height) / 2 + 20 * (1 - p))), im2)
                 else:
                     fr.paste(im, (0, y), im)
-        for k in ('capy', 'peng', 'eel'):
+        if not th.get('sprites', True):
+            spk = li is not None and starts[li] <= t <= starts[li] + len(clips[li]) / SR
+            if th.get('overlay'): th['overlay'](fr, t, lines[li][0] if li is not None else None, spk)
+        for k in (('capy', 'peng', 'eel') if th.get('sprites', True) else ()):
             img, key = spr[k], k
             speaking = li is not None and lines[li][0] == k and starts[li] <= t <= starts[li] + len(clips[li]) / SR
             s = 1.0; dy = 2.5 * math.sin(t * 2.2 + {'capy': 1, 'peng': 3, 'eel': 5}[k])
@@ -228,7 +232,7 @@ def run(here, lines, blocks, header_sub, out_name, header_main='전기기능사 
             x, y = pos[k]; im = scaled(img, s, key)
             fr.paste(im, (int(x + spr[k].width / 2 - im.width / 2), int(y + spr[k].height - im.height + dy)), im)
         if li is not None:
-            sub = subtitle(li); fr.paste(sub, (0, 1470), sub)
+            sub = subtitle(li); fr.paste(sub, (0, th.get('sub_y', 1470)), sub)
         return fr
 
     os.makedirs(os.path.join(here, 'build'), exist_ok=True)
